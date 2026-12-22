@@ -52,8 +52,10 @@ async function act(op, body, undo) {
   try { const r = await api(op, body); await refresh().catch(() => {}); if (undo) toast(undo.msg, () => act(undo.op, undo.body)); return r; }
   catch (e) { toast(why(e)); if (e.code !== 'net') refresh().catch(() => {}); return null; }
 }
-setInterval(() => { if (S.view === 'app' && !document.hidden) refresh().catch(() => { S.stale = true; render(); }); }, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'app') refresh().catch(() => {}); });
+// The shop may also be opened or joined in the bot while this page waits on the "new shop" form.
+const live = () => S.view === 'app' || S.view === 'shop';
+setInterval(() => { if (live() && !document.hidden) refresh().catch(() => { S.stale = true; render(); }); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && live()) refresh().catch(() => {}); });
 
 /* ---------- figures ---------- */
 const info = c => infoOf(c, { late: S.shop.lateDays, every: S.shop.every });
@@ -287,7 +289,11 @@ on('#shopForm', 'submit', async e => {
   e.preventDefault(); const v = (S.kind === 'new' ? $('#suShop') : $('#suCode')).value.trim(), err = $('#suErr'); err.textContent = '';
   if (!v) { err.textContent = t(S.kind === 'new' ? 'need_shop' : 'bad_code'); return; }
   $('#suBtn').disabled = true;
-  try { await (S.kind === 'new' ? api('shop.create', { name: v }) : api('shop.join', { code: v })); await refresh(); } catch (x) { err.textContent = x.code === 'net' ? t('fail') : why(x); }
+  try {
+    // Already in a shop (opened in the bot meanwhile): show that one.
+    await (S.kind === 'new' ? api('shop.create', { name: v }) : api('shop.join', { code: v })).catch(x => { if (x.code !== 'has_shop') throw x; });
+    await refresh();
+  } catch (x) { err.textContent = x.code === 'net' ? t('fail') : why(x); }
   $('#suBtn').disabled = false;
 });
 on('#qform', 'submit', e => { e.preventDefault(); quick($('#qin').value); });
