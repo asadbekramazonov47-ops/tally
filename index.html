@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tally</title>
+<meta name="description" content="Do'kon uchun nasiya daftar: Telegram bot va sayt bitta daftarda.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230b0c0e'/%3E%3Cpath d='M11 10v20M17 10v20M23 10v20M29 10v20' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M7 26L33 13' stroke='%23ff4d5e' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Monochrome plus one: black and white, one mint field holding the total; red only for debt that is late, green for money returned, Telegram blue for reminders.
+   Type: Inter Tight for figures and headings, Inter for the interface. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f7f8,#0b0c0e);--ink:light-dark(#0b0c0e,#f2f3f5);--soft:light-dark(#5d636c,#9aa1ab);--mint:light-dark(#b8f5d0,#a6eec3);
+--red:light-dark(#d0253a,#ff6b78);--blue:light-dark(#11804a,#5fd39a);--tg:light-dark(#1d8fd6,#4fb3f0);--card:light-dark(#ffffff,#141619);--line:light-dark(#e3e5e8,#25282d);--chip:light-dark(#eef0f2,#1d2024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.hand,h1,h2,h3,.brand b{font-family:'Inter Tight',Inter,system-ui,sans-serif}
+.hand{font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto;padding:0 max(4vw,16px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{position:relative;padding-bottom:60px}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input,textarea{font-size:16px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;min-height:46px;width:100%}
+select{width:auto;padding-right:8px}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:2.5px solid var(--ink);outline-offset:2px;border-color:var(--ink)}
+button{cursor:pointer;min-height:46px;border-radius:12px;border:0;padding:10px 16px;font-weight:600;background:none}
+button:disabled{opacity:.6;cursor:wait}
+.pri{background:var(--ink);color:var(--bg)}
+.pri:hover{opacity:.88}
+.ghost{border:1.5px solid var(--line);background:var(--card)}
+.icon{border:1.5px solid var(--line);background:var(--card);width:44px;padding:0;display:grid;place-items:center}
+.tgb{background:var(--tg);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;border-radius:12px;min-height:46px;padding:10px 14px;font-weight:600;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.tgb.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.tgb.bot{background:var(--ink);color:var(--bg)}
+.tgb svg{flex:none}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-size:22px;font-weight:800;line-height:1;letter-spacing:-.03em;display:block}
+.brand span{font-size:13px;color:var(--soft);display:block;max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools{display:flex;gap:8px;align-items:center}
+.mode{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--chip);color:var(--soft);white-space:nowrap}
+.mode::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:6px;vertical-align:1px}
+.mode.warn::before{background:var(--red)}
+@media(max-width:640px){.mode{display:none}}
+</style>
+<header class="wrap top">
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--ink)"/><g stroke="var(--bg)" stroke-width="3" stroke-linecap="round"><path d="M11 10v20M17 10v20M23 10v20M29 10v20"/></g><path d="M7 26L33 13" stroke="var(--red)" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <div><b>Tally</b><span id="shopName" data-i="appTag"></span></div>
+  </div>
+  <div class="tools">
+    <label class="sr" for="lang" data-i="til">Til</label>
+    <select id="lang"><option value="uz">O'zbekcha</option><option value="uzc">Ўзбекча</option><option value="ru">Русский</option><option value="en">English</option></select>
+    <button id="setBtn" class="icon" type="button" data-al="settings" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="8" cy="18" r="2" fill="var(--card)"/></svg></button>
+  </div>
+</header>
+
+<style>
+.hero{--ink:#0b0c0e;--soft:#2c4a39;--red:#c3142b;--blue:#0b6b3c;--line:rgb(0 0 0/.14);background:var(--mint);color:var(--ink);border-radius:24px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 32px;align-items:end;padding:clamp(20px,4vw,32px);margin-top:6px}
+.lbl{font-size:14px;font-weight:600;color:var(--soft)}
+.big{display:block;font-size:clamp(44px,9vw,80px);line-height:1;margin-top:4px;color:var(--ink);white-space:nowrap}
+.big small{font-size:.3em;font-weight:600;color:var(--soft);margin-left:8px;letter-spacing:0}
+.marks{display:block;width:100%;max-width:300px;height:34px;margin-top:12px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 20px;margin:0}
+.kpis div{border-top:1px solid var(--line);padding:8px 0}
+.kpis dt{font-size:13px;color:var(--soft)}
+.kpis dd{margin:0;font-size:24px;line-height:1.15;white-space:nowrap}
+.red{color:var(--red)}.blu{color:var(--blue)}
+.slow{background:color-mix(in srgb,var(--red) 12%,var(--card));color:var(--red);padding:8px 12px;border-radius:10px;margin:12px 0 0;font-size:14px}
+.loading{padding:60px 0;color:var(--soft);text-align:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.setup{max-width:500px;padding:26px 0 40px;display:grid;gap:14px}
+.setup h1{font-size:clamp(34px,7vw,50px);font-weight:800;line-height:1.05;letter-spacing:-.025em;text-wrap:balance;margin:0}
+.setup .lead{margin:0;color:var(--soft);font-size:17px}
+.err{color:var(--red);margin:0;font-weight:600;min-height:1em}
+.note{color:var(--soft);font-size:14px;margin:0}
+.big-btn{min-height:52px;font-size:17px}
+.fl{display:grid;gap:4px;font-size:13px;color:var(--soft);font-weight:600}
+.fl input,.fl textarea,.fl select{color:var(--ink);font-weight:400}
+.seg{display:inline-flex;background:var(--chip);border-radius:13px;padding:3px;gap:3px;justify-self:start;flex-wrap:wrap}
+.seg button{min-height:40px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.seg [data-t=d][aria-pressed=true]{color:var(--red)}.seg [data-t=p][aria-pressed=true]{color:var(--blue)}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+  <div id="v-loading" class="loading" data-i="loading">Yuklanmoqda…</div>
+  <div id="v-fail" class="loading" hidden><p data-i="fail"></p><button id="retry" type="button" class="pri" data-i="retry"></button></div>
+
+  <section id="v-login" class="setup" hidden>
+    <h1 data-i="login_h"></h1>
+    <p class="lead" data-i="login_p"></p>
+    <button id="tgLogin" type="button" class="pri big-btn" data-i="login_b"></button>
+    <p id="lgErr" class="err" role="alert"></p>
+    <div id="lgStep" class="draft" hidden>
+      <span data-i="login_1"></span><span id="lgCode" class="hand lgcode"></span>
+      <a id="lgOpen" class="pri" target="_blank" rel="noopener" data-i="login_2"></a>
+      <span data-i="login_3"></span>
+    </div>
+    <p class="foot" data-i="foot"></p>
+  </section>
+
+  <section id="v-shop" class="setup" hidden>
+    <h1 data-i="setup_title"></h1>
+    <div class="seg" id="kind"><button type="button" data-k="new" data-i="new_shop"></button><button type="button" data-k="join" data-i="join"></button></div>
+    <form id="shopForm" class="setup" style="padding:0">
+      <label class="fl" id="fShop"><span data-i="shop_name"></span><input id="suShop" maxlength="40" autocomplete="organization"></label>
+      <label class="fl" id="fCode" hidden><span data-i="code"></span><input id="suCode" maxlength="12" autocapitalize="characters" autocomplete="off"></label>
+      <p id="suErr" class="err" role="alert"></p>
+      <button class="pri big-btn" type="submit" id="suBtn" data-i="start"></button>
+    </form>
+  </section>
+
+  <section id="v-app" hidden>
+    <div id="hero" class="hero"></div>
+    <div id="slow" class="slow" data-i="slow" hidden></div>
+
+<style>
+.queue{margin:16px 0 0;border-radius:20px;background:var(--card);border:1.5px solid var(--line);overflow:hidden}
+.qhead{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:12px 14px;border-radius:0;background:color-mix(in srgb,var(--tg) 10%,var(--card))}
+.qhead .bell{width:40px;height:40px;border-radius:50%;background:var(--tg);color:#fff;display:grid;place-items:center;flex:none}
+.qhead b{display:block;font-size:17px}.qhead small{display:block;color:var(--soft);font-size:13px;font-weight:600}
+.qhead .cnt{margin-left:auto;font-size:28px;line-height:1;color:var(--tg)}
+.qhead .chev{transition:transform .2s;color:var(--soft)}
+.queue[data-open] .chev{transform:rotate(180deg)}
+.qlist{padding:4px 14px 12px}
+.qi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.qi:last-child{border-bottom:0}
+.qi .nm{background:none;padding:0;min-height:0;text-align:start;font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;width:100%}
+.qi small{display:block;color:var(--red);font-size:13px;font-weight:600}
+.qi .amt{font-size:20px;color:var(--red);white-space:nowrap}
+.qi .act{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.qi .auto{grid-column:1/-1;font-size:13px;color:var(--tg);font-weight:600}
+.qdone{padding:12px 14px;color:var(--soft);font-size:14px}
+</style>
+    <div id="queue"></div>
+
+<style>
+.quick{margin:16px 0 0;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:14px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 10px 30px rgb(0 0 0/.06)}
+.quick:focus-within{border-color:var(--ink)}
+.quick textarea{border:0;resize:none;font:500 19px/1.4 Inter,sans-serif;padding:4px;min-height:62px;background:transparent}
+.quick textarea:focus{outline:none}
+.qrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.mic{display:inline-flex;gap:8px;align-items:center;background:var(--chip);margin-right:auto}
+.mic.on{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 22%,transparent)}}
+.draft{margin:12px 0 0;padding:18px;border-radius:20px;background:var(--card);border:1.5px solid var(--ink);display:grid;gap:10px}
+.draft h3{margin:0;font-size:20px;font-weight:700;line-height:1.2}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.badge{font-size:12px;font-weight:700;color:var(--blue);background:var(--chip);border-radius:99px;padding:2px 8px;justify-self:start}
+@media(max-width:640px){.quick textarea{font-size:17px;min-height:84px}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+    <form id="qform" class="quick" autocomplete="off">
+      <label for="qin" class="sr" data-i="qi_btn"></label>
+      <textarea id="qin" rows="2" maxlength="300" data-ph="qi_ph"></textarea>
+      <div class="qrow">
+        <button type="button" id="mic" class="mic" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span data-i="mic"></span></button>
+        <button type="button" id="ex" class="ghost" data-i="try_ex"></button>
+        <button type="submit" id="qbtn" class="pri" data-i="qi_btn"></button>
+      </div>
+    </form>
+    <div id="draft"></div>
+
+<style>
+.listhead{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:28px 0 6px}
+.listhead input{flex:1 1 240px;width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--chip);min-height:40px;padding:6px 12px;font-size:14px;border-radius:99px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;border-radius:14px;padding:12px 10px;margin:2px 0}
+.row:hover{background:var(--card)}
+#list{background:var(--card);border-radius:20px;padding:6px;border:1.5px solid var(--line)}
+#list .row:hover{background:var(--chip)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font:700 17px/1 'Inter Tight',sans-serif;position:relative}
+.av i{position:absolute;right:-2px;bottom:-2px;width:16px;height:16px;border-radius:50%;background:var(--tg);border:2px solid var(--bg)}
+.who b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{display:block;font-size:13px;color:var(--soft);font-weight:400}
+.row.late small{color:var(--red);font-weight:600}
+.amt{font-size:20px;white-space:nowrap}.ok{color:var(--soft)}
+.empty{padding:34px 8px;text-align:center;color:var(--soft)}
+.empty .hand{display:block;font-size:22px;color:var(--ink);margin-bottom:6px}
+.foot{font-size:13px;color:var(--soft);max-width:62ch;margin-top:18px}
+.about{margin-top:40px;padding-top:28px;border-top:1.5px solid var(--line)}
+.about h2{font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0 0 10px}
+.about>p{font-size:17px;max-width:62ch;margin:0 0 20px;color:var(--soft)}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:0;padding:0;list-style:none}
+.feats li{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px}
+.feats b{display:block;font:700 16px/1.25 'Inter Tight',sans-serif;margin-bottom:6px}
+.feats span{font-size:14px;color:var(--soft);line-height:1.5}
+.feats li:first-child{background:var(--mint);border-color:transparent;color:#0b0c0e}.feats li:first-child span{color:#2c4a39}
+@media(max-width:640px){.amt{font-size:18px}}
+</style>
+    <div class="listhead">
+      <label class="sr" for="search" data-i="search"></label>
+      <input id="search" type="search" data-ph="search">
+      <button id="addc" type="button" class="ghost" data-i="add_c"></button>
+      <div id="chips" class="chips"></div>
+    </div>
+    <div id="list"></div>
+    <section class="about" aria-labelledby="abH">
+      <h2 id="abH" data-i="ab_h"></h2>
+      <p data-i="ab_p"></p>
+      <ul class="feats">
+        <li><b data-i="ab_1t"></b><span data-i="ab_1"></span></li>
+        <li><b data-i="ab_2t"></b><span data-i="ab_2"></span></li>
+        <li><b data-i="ab_3t"></b><span data-i="ab_3"></span></li>
+        <li><b data-i="ab_4t"></b><span data-i="ab_4"></span></li>
+      </ul>
+    </section>
+    <p class="foot" data-i="foot"></p>
+  </section>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20}
+.scrim{position:absolute;inset:0;background:rgb(8 14 28/.45)}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(480px,100%);background:var(--bg);overflow:auto;padding:16px 20px 48px;box-shadow:-10px 0 40px rgb(0 0 0/.25);animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(40px);opacity:.3}}
+.phead{display:flex;gap:8px;align-items:center}
+.nameIn{font:800 26px/1.15 'Inter Tight',sans-serif;letter-spacing:-.02em;border-color:transparent;background:transparent;padding-inline:2px}
+.bal{margin:14px 0 4px}
+.bal .big{font-size:clamp(40px,11vw,60px)}
+.bal .big.red{color:var(--red)}
+.eform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:16px 0;padding:14px;border:1.5px solid var(--line);border-radius:18px;background:var(--card)}
+.eform .seg,.eform .pri,.eform .full{grid-column:1/-1}
+.remind{display:grid;gap:10px;margin:14px 0;padding:14px;border-radius:18px;border:1.5px solid var(--line);background:var(--card)}
+.remind h4{margin:0;display:flex;align-items:center;gap:8px;font-size:15px;color:var(--tg)}
+.remind h4 small{margin-left:auto;color:var(--soft);font-weight:600;font-size:12px}
+.msg{font-size:15px;line-height:1.45;resize:vertical;min-height:110px;border-left:3px solid var(--tg)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns>*{flex:1 1 150px;text-align:center;line-height:1.25}
+.remind .btns,.botbox .btns{flex-direction:column}
+.remind .btns>*,.botbox .btns>*{flex:none;width:100%}
+.botline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 10px;border-radius:10px;background:var(--chip)}
+.botline.ok{color:var(--tg)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--soft);flex:none}.ok .dot{background:#2bb673}
+.botbox{display:grid;gap:10px;padding:14px;border-radius:18px;border:1.5px solid var(--line);background:var(--card)}
+.botbox ol{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
+.tog{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+.tog input{width:22px;height:22px;min-height:0}
+h3.sub{font-size:13px;color:var(--soft);margin:22px 0 4px;font-weight:700}
+.e{display:grid;grid-template-columns:72px minmax(0,1fr) auto 40px;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:7px 0}
+.e time{font-size:12px;color:var(--soft);line-height:1.3}
+.e .n{font-size:14px;overflow-wrap:anywhere}.e .n small{display:block;color:var(--soft);font-size:12px}
+.e .n small.red{color:var(--red)}
+.e .v{font-size:16px;white-space:nowrap}
+.e button{min-height:40px;width:40px;padding:0;color:var(--soft);font-size:20px}
+.e.r .v{font-size:14px;font-family:Inter,sans-serif;color:var(--tg);font-weight:700}
+.danger{color:var(--red);border:1.5px solid color-mix(in srgb,var(--red) 40%,transparent);background:transparent;margin-top:24px;width:100%}
+.ask{margin-top:20px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--red) 10%,var(--card));display:grid;gap:10px}
+.toast{width:max-content;position:fixed;left:50%;bottom:18px;transform:translate(-50%,160%);background:var(--ink);color:var(--bg);padding:6px 6px 6px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;z-index:40;transition:transform .2s;max-width:calc(100% - 24px);font-size:15px;min-height:44px}
+.toast.on{transform:translate(-50%,0)}
+.toast button{color:inherit;text-decoration:underline}
+.set h2{font-size:24px;font-weight:800;line-height:1.15;margin:4px 0 12px;letter-spacing:-.02em}
+.set h3{font-size:14px;margin:22px 0 8px}
+.set dl{display:grid;gap:12px;margin:0 0 16px}
+.set dt{font-size:13px;color:var(--soft);font-weight:700}
+.set dd{margin:0}
+.set form{display:grid;gap:10px}
+.set textarea{min-height:120px;font-size:15px;resize:vertical}
+.code{font:800 28px/1 'Inter Tight',sans-serif;letter-spacing:.14em}
+.mem{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+.mem small{color:var(--soft)}
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:600;cursor:pointer;border-radius:10px;min-height:44px;padding:9px 16px}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.hint{font-size:13px;color:var(--blue);font-weight:600;min-height:1.2em}.eform .hint{grid-column:1/-1}.eform .hint:empty{display:none}
+.txt{min-height:36px;padding:2px 6px;color:var(--blue);text-decoration:underline;font-size:14px}
+.lgcode{font-size:52px;line-height:1;letter-spacing:.06em}
+a{color:var(--blue)}a.pri{display:grid;place-items:center;color:var(--bg);text-decoration:none;border-radius:12px;font-weight:600;min-height:52px;padding:10px 16px}a.tgb{color:#fff}a.tgb.alt{color:var(--ink)}
+.mem{align-items:center}.mem small{display:block}.tog input{accent-color:var(--tg)}.filebtn:focus-within{outline:2.5px solid var(--ink)}
+</style>
+<div id="sheet" class="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <aside class="panel" role="dialog" aria-modal="true" aria-labelledby="shName">
+    <div class="phead"><input id="shName" class="nameIn" maxlength="40" data-al="f_name"><button class="icon" type="button" data-close data-al="close">✕</button></div>
+    <div class="two">
+      <label class="fl"><span data-i="phone"></span><input id="shPhone" type="tel" autocomplete="off" inputmode="tel" placeholder="+998" maxlength="20"></label>
+      <label class="fl"><span data-i="tg_user"></span><input id="shTg" maxlength="33" placeholder="@username" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div id="shInfo"></div>
+    <form id="shForm" class="eform" autocomplete="off">
+      <div class="seg" id="shSeg"><button type="button" data-t="d" aria-pressed="true" data-i="debt"></button><button type="button" data-t="p" aria-pressed="false" data-i="pay"></button></div>
+      <input id="shAmt" inputmode="text" data-ph="f_amount" data-al="f_amount" autocomplete="off">
+      <input id="shNote" maxlength="80" data-ph="f_note" data-al="f_note">
+      <span class="hint" id="shHint"></span>
+      <label class="fl full" id="shDueL"><span data-i="due_opt"></span><input id="shDue" type="date"></label>
+      <button class="pri" id="shSave" type="submit" data-i="save"></button>
+    </form>
+    <div id="shRemind"></div>
+    <h3 class="sub" data-i="history"></h3>
+    <div id="shHist"></div>
+    <div id="shDel"></div>
+  </aside>
+</div>
+
+<div id="settings" class="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <aside class="panel set" role="dialog" aria-modal="true" aria-labelledby="setH"><div class="phead" style="justify-content:flex-end"><button class="icon" type="button" data-close data-al="close">✕</button></div><div id="setBody"></div></aside>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
