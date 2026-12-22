@@ -6,4 +6,4 @@ Do'konlar uchun nasiya daftar: sayt, Telegram Mini App va Telegram bot bitta daf
 - `backend/`: Supabase Edge Function va baza sxemasi
 - `test/`: `npm i && node --test test/*.test.mjs`
 
-Bot tokeni kodda yo'q: u `TALLY_BOT_TOKEN` nomli Supabase secret'ida turadi.
+Bot tokeni kodda yo'q: server uni `TALLY_BOT_TOKEN` secret'idan yoki bazadan o'qiydi.
