@@ -1,0 +1,1 @@
+{"private":true,"type":"module","devDependencies":{"@electric-sql/pglite":"^0.6.3","@electric-sql/pglite-socket":"^0.3.4","deno":"^2.9.10","postgres":"^3.4.5"}}
